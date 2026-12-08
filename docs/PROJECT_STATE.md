@@ -1,3 +1,39 @@
+### 2026-12-08 UE 5.8 全 UI 実描画 QA・Win64 配布パッケージ `.exe` 単体起動検証完了（dev 434）
+
+- `IMPLEMENTED`: 全 8 画面（タイトル＋7 モーダル）の実描画 QA によりステータス強化の 1 文字折り返し解消・設定の「セーブを消す」2 段階確認手順・装備画面からの武器斬撃カラー即時連動を実装。`DefaultGame.ini` へ動的ロード資産 4 フォルダ（`VFX/Art/Audio/UI`）と `L_MainStage` のクック登録、`DefaultEngine.ini` へ `r.XGEShaderCompile=0` を追加。
+- `VERIFIED`: `RunUAT BuildCookRun` Win64 Development が 62 秒・0 error（全 1,178 パッケージ / 494.93 MiB IoStore）で成功。生成された独立配布パッケージ `UE5Project/Saved/PackageTest/Windows/BigBonusBlitz.exe` 単体を実機起動し、タイトル・黄金扉・会心クロス斬撃・SG RUSH 煌めきロゴの正常描画を目視確認（`tools/vfx-qa/2026-12-07/final/vfx_phase6_packaged_showcase.png`）。自動テスト `BigBonusBlitz.Core` 6/6 成功。
+- `LIMIT`: Shipping コンフィグおよびモバイル実機（iOS/Android）ビルド・聴感（実スピーカー出力）・全 30 地点個別の天候＆環境色目視は残件。
+
+### 2026-12-08 UE 5.8 Phase 5 VFX（大当たり煌めきロゴ＋装備武器別斬撃カラー連動）（dev 433）
+
+- `IMPLEMENTED`: マスターマテリアル `M_BBB_VFX_LogoGlitter` 追加（全 17 種）。`ABBBVfxDirector::PlayBigWinLogo`（16方向太金縁＋斜め虹面＋光帯掃き＋背後楕円周回＋前面4芒星）を BIG BONUS 確定コンボへ接続し、`SetWeaponStyle` で装備武器系統（聖剣/短剣/弓/大槌/杖/剣）ごとの斬撃カラー連動を `ABBBMainStageController` へ配線。
+- `VERIFIED`: UE 5.8 `-game` 1280×720 および 1600×738（2.168:1 ウルトラワイド）で `bigwin_logo`, `weapon_holysword`, `weapon_dagger` を `p5_v1` → `p5_v3` 反復し、原寸ピークフレームと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase5_showcase.png`）を目視合格。累計 **17 マスターマテリアル・5 種 3D メッシュ・31 検証プリセット** 完了。ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+- `LIMIT`: 実機/パッケージ済み配布ビルド・全 30 地点個別の天候＆環境色目視・フルスクリーン 2556×1179 実端末確認は残件。
+
+### 2026-12-08 UE 5.8 Phase 4 VFX（3D リール演出・魔物召喚・実バイオーム天候・2.17:1 ウルトラワイド検証）（dev 432）
+
+- `IMPLEMENTED`: 3D ドラム実座標登録に基づく停止フラッシュ/目押し成功リング（`PlayReelStopSpark`）・小役/ボーナス入賞ライン走査光（`PlayWinLineFlash`）・魔物出現召喚（`PlayEnemySpawnVfx`）を `ABBBVfxDirector` / `ABBBMainStageController` へ統合。さらに `FrameFire`/`LightRush`/`WinGlitter` へ `AspectRatio` パラメータを追加し、カメラ制約比率優先＋非制約時ビューポート追従のマルチ解像度対応を実装。
+- `VERIFIED`: UE 5.8 `-game` 1280×720 で `reel_win`, `enemy_spawn`, 実バイオーム 3 種（C-1 霧の森＋雨 / D-1 廃坑＋雪 / E-1 地下水路＋火の粉）、さらに iPhone 2556×1179 と完全同一比率の `1600×738 (2.168:1)` ウルトラワイド実描画で `door_gold`, `stepup_rainbow`, `cutin_rainbow` の 4 辺 0px 密着を目視合格（`tools/vfx-qa/2026-12-07/final/vfx_phase4_showcase.png`）。ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+- `LIMIT`: 実機/パッケージ済み配布ビルド・全 30 地点個別の天候＆環境色目視・フルスクリーン 2556×1179 実端末確認は残件。
+
+### 2026-12-08 UE 5.8 Phase 3 VFX（敵遠隔飛翔・シールド弾き返し・聖光柱・大当たり煌めき）（dev 431）
+
+- `IMPLEMENTED`: マスターマテリアル 2 種追加（`M_BBB_VFX_WinGlitter`, `M_BBB_VFX_HolyPillar`、計 16 種）。`ABBBVfxDirector` に敵遠隔魔法飛翔 3 属性（`Fireball` / `DarkBolt` / `IceShard`＋リプレイ時の黄金シールド弾き返し＋サリア `HeroMID` 被弾フラッシュ＆のけぞり）、レベルアップ天降り聖光柱（`PlayLevelUp`）、大当たり 15Hz 煌めき楕円円盤（`PlayWinGlitter`）を実装し、`ABBBMainStageController` の本編バトル・リプレイ・レベルアップ・BIG BONUS 確定へ接続。
+- `VERIFIED`: UE 5.8 `-game` 1280×720（60fps 固定刻み）で Phase 3 全 5 プリセットを `p3_v1` → `p3_v2` 反復し、原寸ピークフレームと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase3_showcase.png`）を目視合格。`BigBonusBlitzEditor` ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+- `LIMIT`: 実機/パッケージ済み配布ビルド・2556×1179 ワイド比率での通しプレイ確認・全 30 地点個別の天候＆環境色目視は残件。
+
+### 2026-12-08 UE 5.8 Phase 2 VFX（扉・カットイン帯・天候・スロット熱さ連動）（dev 430）
+
+- `IMPLEMENTED`: マスターマテリアル 3 種追加（`M_BBB_VFX_DoorPanel`, `M_BBB_VFX_CutBand`, `M_BBB_VFX_CutChar`、計 14 種）、`ABBBVfxDirector` へ扉ステップアップ＆光の奔流開放（`IronGate` / `Vault` / `GoldRelief`）、サリアカットイン帯 4 種（流線・電撃・4段アニメ炎・虹＋胸上 56% 12 方向太輪郭＋正立擬音）、36 粒バイオーム天候（光粒・斜め雨・雪片・火山火の粉）を実装し、`ABBBMainStageController` のレバー・ナビ・目押し・会心/とどめ・BIG/REG 確定へ接続。
+- `VERIFIED`: UE 5.8 `-game` 1280×720（60fps 固定刻み）で Phase 2 全 8 プリセットを `p2_v1` → `p2_v3` 反復し、原寸ピークフレームと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase2_showcase.png`）を目視合格。`BigBonusBlitzEditor` ビルド 0 error / 0 warning（UHT Deprecation 0 件）、自動テスト `BigBonusBlitz.Core` 実行確認。
+- `LIMIT`: 実機/パッケージ済み配布ビルド・2556×1179 ワイド比率での通しプレイ確認・全 30 地点個別の天候＆環境色目視は残件。
+
+### 2026-12-07 UE 5.8 本番 VFX 基盤と全 10 演出（dev 429）
+
+- `IMPLEMENTED`: Blender 生成 3D VFX メッシュ 5 種・実素材土台マスターマテリアル 11 種・既存背景/地面暗転＆敵フラッシュ/ディゾルブ拡張・`ABBBVfxDirector` を UE 5.8 `L_MainStage` へ統合（弱/強/会心/とどめ斬撃、敵撃破ディゾルブ＆ソウル吸収、防御六角ドームシールド、2 層分離 3D 上昇オーラ、スロット熱さ枠 4 段アニメ炎 白〜虹、ボーナス確定光の奔流、環境光の粒）。
+- `VERIFIED`: UE 5.8 `-game` 1280×720（60fps 固定刻み）で全 10 演出を v1〜v7 反復し、原寸コマと一覧（`tools/vfx-qa/2026-12-07/final/vfx_showcase_all.png`）を目視合格。`BigBonusBlitzEditor` C++ ビルド 0 error、自動テスト `BigBonusBlitz.Core` 実行確認。
+- `LIMIT`: 実機/パッケージ済み配布ビルド・2556×1179 での通しプレイ・全 30 地点の個別環境色確認・扉/カットイン演出の接続は残件。
+
 ### 2026-11-25 UE 5.8 小役の目押し（dev 421）
 
 手動プレイでチェリー・スイカ・ベルの課題と停止結果を案内する。専用柱、精度ランク、報酬は残件。[実装と検証](UE5_ASSET_CATALOG.md#ue-tech-421)。

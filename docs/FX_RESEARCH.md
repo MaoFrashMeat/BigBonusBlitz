@@ -172,3 +172,24 @@ HeroPresentationの剣先予測は原画の握りと剛体武器回転から求�
 ローカル実装の照合: AdventureHeroPresenter.Step は attack 中ずっと DesiredAdvance を再計算し、EnemyPresentation の被弾 offsetX を含む Body 中心を追う。低姿勢の支持足を原画内で登録しても、ルートごと敵に引かれて滑る。接触イベントの通知前に最終到達点を確定し、その後の振り抜きは固定、recover の既存歩行へ戻す方針。接触前の追尾・抽選/ダメージ/音の所有者は維持。15/60/120Hz、近接5武器、通常/リールの2攻撃、前後48pxの対象移動で旧版と修正版を比較する。短剣・聖剣は既存剣と同じ身体ポーズ群なので、剣の屈膝原画を共有し、武器固有の長さ/角度/時刻を維持する。大槌の専用姿勢へ剣原画は流用しない。
 
 2026-11-22 現行コードで、接近の終盤は構えを静止表示してもルート補間が続き、敵攻撃のcontactは即時の着弾扱い。道路の上端は矩形画像で覆われている。接近移動を構え入りで完了させ、術者は弾の到着で応答、道路は原画の濃淡と奥縁の透過で地面へ重ねる。
+
+
+## 2026-12-07 UE 5.8 本番 VFX 設計（TipVault＋無料 UE アセット構成解析の統合）
+
+UE 5.8 版（`UE5Project`）の本番 VFX 構築にあたり、TipVault 登録ノウハウと実際の無料 UE Niagara VFX アセットパック（`filliperomero/NiagaraVFX`、`MaskOfDanyu/NiagaraVFX` 同梱 `InfinityBladeEffects`、`seiko-dev/LeafVFX`、Epic 公式 `Niagara Examples Pack` 構造解説）をダウンロード・UE 5.8 ヘッドレス実解析し、以下を実装原則として固定した。
+
+1. **部品＋タイミングの多層分解と実ライト連動（出典: TipVault TV-230, Can It Code?）**
+   - 1 枚絵・単一エミッターで完結させず、3D 弧メッシュ（斬撃）・連番フリップブック（衝撃線・大ヒット・炎・不透明煙）・シェーダー板（トゥーン閃光・衝撃波リング・防御ドーム・枠アニメ炎・光の奔流）・速度ストレッチ火花・動的 PointLight（ルーメン指定で地面・キャラへ実時間照り返し）へ分解してタイミングを重ねる。
+2. **白ベース 4 層分離と非対称シルエット・端ガード（出典: TipVault TV-235, YorusDevs）**
+   - 暗い縁・飽和本体・細い HDR 白芯・削り発光前線をパラメータ分離し、弱（蒼シアン）／強（黄金橙）／会心（深紅＋蒼クロス）／とどめ（聖金白）へ全展開。板の縁 6% をガードして四角い枠を完全防止。
+3. **Blender パスカーブ由来の 3D VFX メッシュ（出典: TipVault TV-241, Abe Leal 3D）**
+   - 斬撃弧（`SM_VFX_SlashArc`）、防御ドーム（`SM_VFX_ShieldDome`）、上昇オーラ円柱（`SM_VFX_CylinderAura`）、標準クワッド（`SM_VFX_Quad`）、地面デカール板（`SM_VFX_GroundPlane`）を Blender で UV 0..1 直線展開・自己交差なしで生成し UE へ導入。
+4. **快感の 3 軸：期待・時間・コントラスト（出典: TipVault TV-9, ゲームメーカーズ）**
+   - 「全部すごいは全部普通」を避け、弱（3F 止め・暗転 0.28）→ 強（7F 止め・暗転 0.48・地面跡）→ 会心（11F 止め・2連クロス・帯電火花）→ とどめ（14F 止め・大円弧・敵ディゾルブ＆ソウル吸収）で明確な段差を設ける。
+5. **無料 UE VFX アセット実解析からの 4 構造採用（`filliperomero/NiagaraVFX` / `InfinityBladeEffects`）**
+   - **Translucent（不透明な暗縁・煙）＋ Additive（HDR 発光層）のペア構造**：明るい昼背景（A-1）での色抜けを `BLEND_AlphaComposite`（Premultiplied Alpha）と不透明スモーク（`M_BBB_VFX_Flipbook_Trans`）で完全防止。
+   - **3 テクスチャ合成（Main＋Distort＋Dissolve）**：斬撃・オーラともに `T_VFX_Slash_Fibers` / `T_VFX_Proc_Ridge`（主）＋ `T_VFX_Proc_Warp`（歪み）＋ `T_VFX_Proc_Noise`（削り消滅）を合成。
+   - **斬撃 6 要素フルレイヤー**：主 3D 弧＋遅延残光弧＋トゥーン閃光＋衝撃線連番＋地面斬り跡・焦げ（`SM_VFX_GroundPlane`）＋速度比例ストレッチ火花（重力＋空気抵抗＋カールノイズ＋地面 4 割跳ね）。
+   - **Bloom 閾値 1.0 固定**：`PPV_MainStageExposure` の `BloomThreshold = 1.0` により本体色（`<1.0`）をにじませず、HDR 芯と削り前線だけを発光させる。
+6. **実機コマ送り目視検証ループ（出典: TipVault TV-237 & 本プロジェクト `FX_KNOWHOW.md` §0 / §4.13）**
+   - `-BBBVfxShot=<preset> -BBBVfxOutDir=<dir>` で 60fps 固定刻みの 7 コマ原寸 PNG を書き出し、コンタクトシートと原寸ピークコマを必ず目視して未達を修正する。

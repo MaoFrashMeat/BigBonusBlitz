@@ -1,3 +1,66 @@
+### 2026-12-08 UE 5.8 全 UI モーダル実描画 QA・破壊的操作 2 段階確認・Win64 配布パッケージ `.exe` 単体起動検証を完了（dev 434）
+
+- **決定**: タイトル画面および全 7 モーダル（地図・商店・装備・能力・設定・工房・実績）の 1280×720 実描画 QA を実施し、Azure UI 基準に基づく改修と、UE 5.8 Win64 スタンドアロン配布パッケージ（`BigBonusBlitz.exe`）のクック・生成・実機起動検証まで貫通させた。
+  1. **UI 改修（`AZURE_UI_QUALITY_STANDARD.md` 準拠）**：ステータス強化モーダル（`05_stats`）の 1 文字折り返し解消（パネル幅 `700px` 化）、設定モーダル（`06_settings`）の「セーブを消す」への 2 段階確認手順（「本当に消す」＋「やめる」）実装、装備モーダルからの武器別斬撃カラー即時連動を追加。
+  2. **クック＆パッケージング整備（`DefaultGame.ini` / `DefaultEngine.ini`）**：C++ `LoadObject` による動的ロード資産（`/Game/BigBonusBlitz/{VFX,Art,Audio,UI}` および `L_MainStage`）を `DirectoriesToAlwaysCook` / `MapsToCook` へ登録。またライセンス切れ IncrediBuild（`XGEController`）による 900s クックタイムアウトを検知し、`r.XGEShaderCompile=0` 設定でローカル並列コンパイル化（26 分失敗 → **62 秒完全成功**）。
+- **確認（2026-12-08・この PC・UE 5.8 Win64 配布パッケージ `BigBonusBlitz.exe` 単体）**:
+  - `RunUAT BuildCookRun` Win64 Development：`BUILD SUCCESSFUL`（全 1,178 パッケージ / 494.93 MiB Oodle IoStore）。
+  - 配布 `.exe` 単体をエディタなしで直接実機起動し、タイトル画面および代表 VFX 3 種（`door_gold`, `slash_crit`, `bigwin_logo`）の全コマが 1 ピクセルの欠損・シェーダー落ち・JSON ロード失敗なく描画されることを目視確認（`tools/vfx-qa/2026-12-07/final/vfx_phase6_packaged_showcase.png`、`tools/modal-qa/2026-12-08/v1..v2/`）。
+  - 自動テスト `BigBonusBlitz.Core` 6/6 成功。
+
+### 2026-12-08 UE 5.8 Phase 5 VFX（大当たり煌めきロゴ 16方向太金縁＋斜め虹面・装備武器別斬撃カラー連動）を構築・実描画検証（dev 433）
+
+- **決定**: `FX_KNOWHOW.md` §4.15 および `LabLogo.shader` の正本知見を UE 5.8 へ完全移植し、大当たり煌めきロゴ演出と装備武器ファミリ別の斬撃バリエーションを実装・接続した。
+  1. **新規マスターマテリアル `M_BBB_VFX_LogoGlitter` 追加（全 17 種）**：`T_VFX_Text_Logo_Sg` / `T_VFX_Text_Logo_Sg_Face` に対し、16 方向アルファ拡張（`0.0075 uv`）の太金縁取り・斜め多帯虹面・0.72s 周期の斜め白光帯掃き・背後周回光連動の金縁脈動を実装。
+  2. **大当たりロゴ層構造（`PlayBigWinLogo`）**：背後虹楕円周回（`Prio=61`）→ 太金縁＆斜め虹面ロゴ（`Prio=65`）→ 前面宝石 4 芒星＆15Hz 瞬き（`Prio=67`）の 3 層で BIG BONUS 確定コンボを完成。
+  3. **装備武器別斬撃カラー自動連動（`SetWeaponStyle`）**：`PlayCore->Equip->WornOf(EquipSlot::Weapon)->icon`（`sword` / `holysword` / `dagger` / `bow` / `hammer` / `staff`）に応じて通常斬撃の色パレットを自動切替（TV-235 白ベース多層展開）。
+- **失敗と修正（p5_v1 → p5_v3）**:
+  - `p5_v1/v2`: ロゴ下端の「RUSH」がリール上端の紺枠にわずかに掛かっていた → 配置高さを `HH * 0.24 → HH * 0.36`、スケールを `HH * 0.50` へ微調整し、ステージ中央の青空と虹楕円のど真ん中へクリアに収めた（`p5_v3` 目視合格）。
+- **確認（2026-12-08・この PC・UE 5.8 `-game` 1280×720 および 1600×738 [2.168:1]）**: `bigwin_logo`（720p & ウルトラワイド）・`weapon_holysword`・`weapon_dagger` の原寸コマと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase5_showcase.png`）を目視合格。ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+
+### 2026-12-08 UE 5.8 Phase 4 VFX（3D リール入賞ライン光・魔物召喚・実バイオーム天候・2.17:1 ウルトラワイド対応）を構築・実描画検証（dev 432）
+
+- **決定**: Phase 1〜3 に続き、スロット 3D ドラム上のフィードバック・魔物出現演出・実バイオーム背景と天候の統合・ウルトラワイド比率対応を実装・検証した。
+  1. **3D リール連動 VFX**（`RegisterReelLocations` / `PlayReelStopSpark` / `PlayWinLineFlash`）：`BindStageActors` で取得した 3 本の 3D ドラム実座標前面へ、停止時の繊細な金フラッシュ（目押し成功時は蒼白＋金リング＆4芒星＆16粒スパーク）と、小役・ボーナス入賞時の横走査ライン光＋3連4芒星を接続。
+  2. **魔物出現召喚演出**（`PlayEnemySpawnVfx`）：エンゲージ突入時に敵足元から紫紅回転魔法陣＋不透明召喚スモーク＋紫渦＋稲妻スパークを発生。
+  3. **動的アスペクト比対応**：`M_BBB_VFX_FrameFire`, `M_BBB_VFX_LightRush`, `M_BBB_VFX_WinGlitter` へ `AspectRatio` パラメータを追加し、`GetViewportAspectRatio()` で `CameraComponent::bConstrainAspectRatio` 優先＋非制約時ビューポート動的追従を実装。`run_vfx_qa.ps1` に `-ResX` / `-ResY` を追加。
+- **失敗と修正（ウルトラワイド実測検証）**:
+  - `p4_wide_v1`: Windows ウィンドウ上限で `-ResX=2556 -ResY=1179` が `1600×900 (16:9)` にクランプされていたことを実 PNG 寸法計測で検知 → 同一 2.168:1 比率の `1600×738` で再撮影。
+  - `p4_ultrawide`: `Camera_MainStage` が `bConstrainAspectRatio=true`（16:9 制約）のため、ウィンドウ比率 2.168 を使うと扉・枠炎の上下に隙間が生じた → `bConstrainAspectRatio` 優先ロジックへ修正し、`p4_ultrawide_v2` で 4 辺 0px 密着を確認。
+- **確認（2026-12-08・この PC・UE 5.8 `-game` 1280×720 および 1600×738 [2.168:1]）**: `reel_win`, `enemy_spawn`, 実バイオーム切替 3 種（`biome_rain` C-1 霧の森 / `biome_snow` D-1 廃坑 / `biome_embers` E-1 地下水路）、および 2.168:1 ウルトラワイド 3 種（`door_gold`, `stepup_rainbow`, `cutin_rainbow`）の原寸コマと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase4_showcase.png`）を目視合格。ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+
+### 2026-12-08 UE 5.8 Phase 3 VFX（敵遠隔飛翔 3 属性・シールド弾き返し・サリア被弾フラッシュ・聖光柱・大当たり 15Hz 煌めき）を構築・実描画検証（dev 431）
+
+- **決定**: Phase 1・2 に続き、敵反撃と祝福演出をカバーする 3 系統を UE 5.8 本編（`ABBBVfxDirector` / `ABBBMainStageController`）へ実装した。
+  1. **新規マスターマテリアル 2 種追加（計 16 種）**：`M_BBB_VFX_WinGlitter`（`FX_KNOWHOW.md` §4.15 準拠：傾いた虹楕円軌道＋周回光の頭＋RGB 7% ずれ色収差＋横アナモルフィック＋15Hz セル瞬き）および `M_BBB_VFX_HolyPillar`（片面縦光条カーテン＋逆流黄金星屑）。
+  2. **敵の遠隔魔法＆ブレス飛翔 3 属性＋シールド掛け合い**（`PlayEnemyProjectile`）：火球（`Fireball`）・闇魔弾（`DarkBolt`）・氷晶槍（`IceShard`）の 3 種。敵手元の詠唱溜め → 曲線飛翔＋火花トレイル＆動的ライト追従 → 被弾時は属性別フリップブック爆発（`Firering`/`Elecring`/`StarExp`）＋サリア `HeroMID` 2F 白→2F 赤フラッシュ＆後方へのけぞり。リプレイ時は着弾直前に黄金パーフェクトシールドが展開してドーム前面で弾き返す。
+  3. **レベルアップ聖光祝福（`PlayLevelUp`）＆大当たり煌めき（`PlayWinGlitter`）**：足元回転魔法陣＋背景が透ける黄金縦光条の天降り聖光柱＋上昇 4 芒星をレベルアップ時に接続。BIG BONUS 確定時は扉開放・虹カットインに重ねて 15Hz 煌めきオーバーレイを連動。
+- **失敗と修正（p3_v1 → p3_v2 の実描画目視反復）**:
+  - `p3_v1`: `HolyPillar` が両面二重加算＋強ベース光で白い筒に潰れていた → 片面描画 (`two_sided=False`)＋`pow(3.1..3.5)` 縦光条へ変更し、青空が透ける繊細な黄金光カーテンへ改善。敵火球の `Fb_Flame` が四角い白塊に見えていた → 円形渦 `Fb_Vortex`＋炎温度グラデへ変更。`WinGlitter` の 4 芒星が大きすぎてぼやけていた → 宝石サイズ（`0.075..0.165`）へ引き締め。
+- **確認（2026-12-08・この PC・UE 5.8 `-game` 1280×720 60fps 固定刻み）**: Phase 3 全 5 プリセット（`enemy_fireball`, `enemy_ice_guard`, `enemy_darkbolt`, `levelup`, `win_glitter`）の原寸ピークフレームと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase3_showcase.png`）を目視合格。ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+
+### 2026-12-08 UE 5.8 Phase 2 VFX（扉ステップアップ・サリアカットイン帯・環境天候・スロット熱さ連動）を構築・実描画検証（dev 430）
+
+- **決定**: Phase 1 のバトル＆スロット VFX 基盤に続き、以下 4 系統を UE 5.8 本編（`ABBBVfxDirector` / `ABBBMainStageController`）へ実装・統合した。
+  1. **扉ステップアップ＆光の奔流開放**（`M_BBB_VFX_DoorPanel` + `PlayDoorSequence`）：黄金レリーフ扉（BIG）/ 鉄門（REG）/ 金庫扉の 3 種。奥（`SortPriority=52`）に `LightRush` を配置し、閉鎖激突（「ドン！」）→ 震え＆ 5.5% 隙間白熱リム光漏れ → 0.62s 観音開き＆奔流開放（「キラーン」/「ゴ」）を実装。
+  2. **サリアカットイン帯演出**（`M_BBB_VFX_CutBand` + `M_BBB_VFX_CutChar` + `PlayCutIn`）：青流線 / 金電撃（会心）/ 紅蓮 4 段アニメ炎（とどめ・REG）/ 虹流線（BIG）の 4 モード。カメラは水平（`Roll=0`）のまま帯だけ `-5°` 傾け、サリア立ち絵の上 56% を 12 方向太輪郭＋下端 18% ソフトフェード＋2F 白フラッシュで配置し、左側に擬音（「ズバッ」「バリバリ」「キラーン」）をポップさせた。
+  3. **環境天候パーティクル**（`SetWeather`）：36 粒プールで草原光粒（A/B）・斜め雨筋（C）・雪片（D）・上昇火の粉（E）をステージバイオームに自動連動。
+  4. **スロット熱さ自動連動強化**：TV-9 コントラスト（通常回転は静かに保つ）を守りつつ、ベルナビ＝黄・目押しチャンス＝青・討伐リーチ＝赤の枠炎、会心/とどめ時のカットイン、BIG/REG 確定時の扉→虹/赤カットイン→覚醒オーラ連携を接続。
+- **失敗と修正（p2_v1 → p2_v3 の実描画目視反復）**:
+  - `p2_v1`: `SM_VFX_Quad` の UE 座標変換による U 反転で擬音テキストが鏡文字になり、扉の白熱リム光も左右外側に光っていた。また鉄門激突時の `Flash = 0.75` が全面白飛びしていた → `M_BBB_VFX_DoorPanel` の `1.0 - UV.x` 正立補正＆金属ハイライト反射化、`M_BBB_VFX_CutChar` の `FlipX` パラメータ導入、中央スリット幅シャープ化（`0.035..0.13`）、天候雨の 36 粒増設で全件解消。
+  - `p2_v2 → p2_v3`: シェーダーキャッシュ温存状態で `door_gold` / `cutin_flame` を再撮影し、全 7 フレームの原寸 1280×720 を目視合格。
+- **確認（2026-12-08・この PC・UE 5.8 `-game` 1280×720 60fps 固定刻み）**: 全 8 プリセット（`door_gold`, `door_gate`, `cutin_flame`, `cutin_gold`, `cutin_rainbow`, `weather_rain`, `weather_snow`, `weather_embers`）の原寸コマと一覧（`tools/vfx-qa/2026-12-07/final/vfx_phase2_showcase.png`）を目視合格。UHT Deprecation 0 件・ビルド 0 error / 0 warning、自動テスト `BigBonusBlitz.Core` 6/6 成功。
+
+### 2026-12-07 UE 5.8 本番 VFX 基盤と全 10 演出を構築・実描画検証（dev 429）
+
+- **決定**: TipVault（TV-230 / TV-235 / TV-241 / TV-9 / TV-237）および無料 UE Niagara VFX アセットパック（`filliperomero/NiagaraVFX`、`InfinityBladeEffects`、`seiko-dev/LeafVFX`）を UE 5.8 で実解析した構造に基づき、Blender パスカーブ由来の 3D VFX メッシュ 5 種（`SM_VFX_SlashArc`, `SM_VFX_ShieldDome`, `SM_VFX_CylinderAura`, `SM_VFX_Quad`, `SM_VFX_GroundPlane`）、実素材テクスチャ土台のマスターマテリアル 11 種、および C++ 統合ディレクター（`ABBBVfxDirector`）を実装して `ABBBMainStageController` へ接続した。
+- **失敗と修正（v1 → v7 の実描画目視反復）**:
+  - v1: `M_BBB_VFX_Slash` / `M_BBB_VFX_GroundMark` が `VectorParameter`（`float3`）の `.a` 参照でシェーダーコンパイル失敗 → `.a` 除去で解決。PointLight 半径 620cm がリール筐体へ届いていた → 235cm に制限。
+  - v2 → v3: 紅の斬撃が ACES Filmic トーンマップでサーモンピンク寄りになっていた → 本体色・暗縁を `< 1.0` へ締め、細い白芯と削り前線のみ HDR 発光へ分離。ヒットストップ開始をフル三日月完成（+3F）へ同期。
+  - v4 → v5: 防御ドームの表裏二重加算による白濁 → 前面片面描画＋鋭い外周フレネルへ変更。光の奔流の中心白玉を縮小し筋コントラストを強化。
+  - v5 → v7: 上昇オーラ円柱の左右直線エッジとキャラ被り → `ndv` 最外縁フェード＋サリア背後 `X+26cm` 扁平配置で 2 層分離を完成。
+- **確認（2026-12-07・この PC・UE 5.8 `-game` 1280×720 60fps 固定刻み）**: 全 10 演出（弱・強・会心・とどめ・敵撃破ディゾルブ・防御シールド・上昇オーラ・枠赤・枠虹・光の奔流）の原寸コマ＆コンタクトシートを目視確認（`tools/vfx-qa/2026-12-07/final/vfx_showcase_all.png`）。旧白丸が出ていた `NS_StageAmbientSparks` も素材ベースの環境粒へ置換。
+
 ### 2026-11-28 UE版の窓は「名前＋小さな説明」の行と、金で選択を示す形にそろえる（dev 428）
 
 - 一覧の行は、左に名前と小さな説明、右に操作の 2 段にする。状態（装備中・いまの地点・達成）は言葉ではなく金の帯・金のボタン・星の濃さで示す（11 節 22）。
